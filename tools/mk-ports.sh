@@ -105,14 +105,14 @@ mkport clay-jpeg8 1.0 "JPEG 8 ABI libjpeg.so.8（bennu-decoder 需要）" "" \
 mkpayload clay-jpeg8 1.0 usr/lib64/libjpeg.so.8 usr/lib64/libjpeg.so.8.0.2 usr/lib/libjpeg.so.8
 
 mkport clay-session 1.0 "clay 桌面/会话/取证脚本与 tty1 直启会话（clay-desktop/clay-session/clay-start/clay-provision + systemd 覆盖）" "" \
-  "/usr/local/bin/clay-desktop /usr/local/bin/clay-session /usr/local/bin/clay-fix-bookmarks /usr/local/bin/netdiag /usr/local/bin/viewer-selftest /usr/local/bin/picview /usr/local/bin/fm /usr/local/bin/shot /usr/local/bin/wifi /usr/local/bin/wifi-boot /usr/local/bin/spark-store-user /usr/local/bin/spark-store-diag /usr/local/bin/store-evidence /usr/local/bin/store-install-probe /usr/local/bin/xdg-open /usr/local/bin/clay-start /usr/local/bin/clay-provision /usr/local/bin/clay-session-prep /etc/systemd/system/clay-provision.service /etc/systemd/system/multi-user.target.wants/clay-provision.service /etc/systemd/system/clay-session-prep.service /etc/systemd/system/multi-user.target.wants/clay-session-prep.service /etc/systemd/system/getty@tty1.service.d/autologin.conf /etc/systemd/system/getty@tty2.service.d/autologin.conf" 5
+  "/usr/local/bin/clay-desktop /usr/local/bin/clay-session /usr/local/bin/clay-fix-bookmarks /usr/local/bin/netdiag /usr/local/bin/viewer-selftest /usr/local/bin/picview /usr/local/bin/fm /usr/local/bin/shot /usr/local/bin/wifi /usr/local/bin/wifi-boot /usr/local/bin/spark-store-user /usr/local/bin/spark-store-diag /usr/local/bin/store-evidence /usr/local/bin/store-install-probe /usr/local/bin/xdg-open /usr/local/bin/clay-start /usr/local/bin/clay-provision /usr/local/bin/clay-session-prep /etc/systemd/system/clay-provision.service /etc/systemd/system/multi-user.target.wants/clay-provision.service /etc/systemd/system/clay-session-prep.service /etc/systemd/system/multi-user.target.wants/clay-session-prep.service /etc/systemd/system/getty@tty1.service.d/autologin.conf /etc/systemd/system/getty@tty2.service.d/autologin.conf" 7
 mkpayload clay-session 1.0 \
   usr/local/bin/clay-desktop usr/local/bin/clay-session usr/local/bin/clay-fix-bookmarks \
   usr/local/bin/netdiag usr/local/bin/viewer-selftest usr/local/bin/picview usr/local/bin/fm \
   usr/local/bin/shot usr/local/bin/wifi usr/local/bin/wifi-boot usr/local/bin/spark-store-user \
   usr/local/bin/spark-store-diag usr/local/bin/store-evidence usr/local/bin/store-install-probe \
   usr/local/bin/xdg-open usr/local/bin/clay-start usr/local/bin/clay-provision \
-  usr/local/bin/clay-session-prep \
+  usr/local/bin/clay-session-prep usr/local/bin/clay-power \
   etc/systemd/system/clay-provision.service \
   etc/systemd/system/multi-user.target.wants/clay-provision.service \
   etc/systemd/system/clay-session-prep.service \

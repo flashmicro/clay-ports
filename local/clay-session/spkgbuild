@@ -7,7 +7,7 @@ maintainer="clay-ports contributors"
 
 name=clay-session
 version=1.0
-release=5
+release=7
 source=""
 nostrip=".*"
 NO_STRIP="yes"
@@ -30,6 +30,7 @@ NO_STRIP="yes"
 #   /usr/local/bin/store-install-probe
 #   /usr/local/bin/xdg-open
 #   /usr/local/bin/clay-start      （tty1 直启 labwc，普通用户身份）
+#   /usr/local/bin/clay-power     （关机/重启/挂起：doas systemctl，非 root 直调会被拒）
 #   /usr/local/bin/clay-provision  （开机一次性补 root 才能写的用户侧配置）
 #   /etc/systemd/system/clay-provision.service (+ multi-user.target.wants 软链)
 #   /usr/local/bin/clay-session-prep （root 侧一次性准备：tty1 属主/运行目录/seatd/DRM）
