@@ -89,6 +89,8 @@ C=/path/to/rootfs BIG=1 bash tools/mk-ports.sh    # 连 spark-store(759M)/node(1
 
 root 侧的准备单独一个 unit：`clay-session-prep.service`（同样 `Before=getty@tty1.service`）跑 `/usr/local/bin/clay-session-prep`，做只有 root 能做的事——`/dev/tty1` 归 clay、`/run/user/1001` 归 clay、seatd 在跑且 socket 是 `seat` 组 0660、等 `/dev/dri/card*`，日志 `/var/log/clay-session-prep.log`。这一套是从原来"root 登录再 `su clay`"那条可用的链里抽出来的，避免普通用户拿不到 tty/DRM。
 
+`clay-session-prep` 还负责两件 root 才能做的事：把 `doas/pkexec/fusermount3/polkitd/chrome-sandbox` 等 setuid 程序归位成 `root:root 4755`（宿主侧伪 root 装包会把属主落成宿主用户，4755 就失效，`doas` 会报“未设置 setuid root”）；以及把 Magic SysRq 掩码设为 1（`/etc/sysctl.d/99-clay-sysrq.conf`），供图形/IO 挂死时用键盘走有序重启。
+
 `clay-start` 把 labwc 的 stdout/stderr 与退出码全部落到 `/tmp/clay-labwc.log`；gles2 失败会用 `pixman` 再试一次；仍然失败就 dump `doas dmesg`、`coredumpctl`、`journalctl -u getty@tty1` 到同一日志，并把用户落到 clay 的交互 shell（`clay-start` 重试、`doas bash` 拿 root），不再无限重启登录。
 
 `.bash_profile` 与 waybar 配置归普通用户/root 所有，包管理器（伪 root 跑 `pkgbuild`）改不动别人的家目录，所以用一个一次性 unit 补齐：`clay-provision.service`（`Before=getty@tty1.service`，`ConditionPathExists=!/var/lib/clay-provision.done`）跑 `/usr/local/bin/clay-provision`，幂等追加 profile 钩子、给 waybar `custom/*` 补 `"return-type": "json"`，日志在 `/var/log/clay-provision.log`。
