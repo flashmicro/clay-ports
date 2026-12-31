@@ -16,7 +16,8 @@ tools/
   mk-ports.sh             从现行根树切 payload 并生成重打包端口
   runpkg.sh               宿主侧把根树 bind 成 / 起伪 root 跑 pkgbuild，免进目标机控制台
 docs/
-  PACKAGING.md            打包与实装的完整记录：机制、八个坑、结果
+  PACKAGING.md            scratchpkg 机制与八个坑
+  BUILDING.md             构建链路：Node/npm、Vite、Electron 预编译，以及构建期与运行期的分界
 ```
 
 每个端口目录里最多三种文件：
