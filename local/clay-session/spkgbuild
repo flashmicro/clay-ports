@@ -7,7 +7,7 @@ maintainer="clay-ports contributors"
 
 name=clay-session
 version=1.0
-release=2
+release=5
 source=""
 nostrip=".*"
 NO_STRIP="yes"
@@ -32,6 +32,8 @@ NO_STRIP="yes"
 #   /usr/local/bin/clay-start      （tty1 直启 labwc，普通用户身份）
 #   /usr/local/bin/clay-provision  （开机一次性补 root 才能写的用户侧配置）
 #   /etc/systemd/system/clay-provision.service (+ multi-user.target.wants 软链)
+#   /usr/local/bin/clay-session-prep （root 侧一次性准备：tty1 属主/运行目录/seatd/DRM）
+#   /etc/systemd/system/clay-session-prep.service (+ multi-user.target.wants 软链)
 #   /etc/systemd/system/getty@tty1.service.d/autologin.conf  （--autologin clay）
 #   /etc/systemd/system/getty@tty2.service.d/autologin.conf  （--autologin root，救援口）
 PAYLOAD=/var/cache/scratchpkg/sources/clay-session-1.0.tar

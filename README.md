@@ -77,7 +77,7 @@ C=/path/to/rootfs BIG=1 bash tools/mk-ports.sh    # 连 spark-store(759M)/node(1
 
 **源码端口**：`source=` 指向端口目录里的源码包，`build()` 里编译安装（`doas-lite` 是这样，`hello` 也是）。
 
-## 会话启动链（`clay-session` 端口里的四个新文件）
+## 会话启动链（`clay-session` 端口里的会话文件）
 
 这套机器没有 systemd-logind，图形会话降权给普通用户时，`libseat` 的 `builtin` 后端非 root 必然失败（打不开 tty、拿不到 DRM）。所以会话链是：
 
@@ -86,6 +86,10 @@ C=/path/to/rootfs BIG=1 bash tools/mk-ports.sh    # 连 spark-store(759M)/node(1
 3. `clay-start`：建 `/run/user/1001` → 确保 `/run/seatd.sock`（systemd 已起就直接用，缺了用 `doas` 自拉）→ 等 `/dev/dri/card*` → 设 `LIBSEAT_BACKEND=seatd`、`WLR_RENDERER=gles2` → `exec labwc`
 4. `labwc` 的 autostart 再拉 `clay-session`（壁纸、fcitx5、waybar 常驻）
 5. `getty@tty2` 保留 `--autologin root`，作桌面坏掉时的救援口（`Ctrl+Alt+F2`）；tty1 上也能 `doas bash` 拿 root
+
+root 侧的准备单独一个 unit：`clay-session-prep.service`（同样 `Before=getty@tty1.service`）跑 `/usr/local/bin/clay-session-prep`，做只有 root 能做的事——`/dev/tty1` 归 clay、`/run/user/1001` 归 clay、seatd 在跑且 socket 是 `seat` 组 0660、等 `/dev/dri/card*`，日志 `/var/log/clay-session-prep.log`。这一套是从原来"root 登录再 `su clay`"那条可用的链里抽出来的，避免普通用户拿不到 tty/DRM。
+
+`clay-start` 把 labwc 的 stdout/stderr 与退出码全部落到 `/tmp/clay-labwc.log`；gles2 失败会用 `pixman` 再试一次；仍然失败就 dump `doas dmesg`、`coredumpctl`、`journalctl -u getty@tty1` 到同一日志，并把用户落到 clay 的交互 shell（`clay-start` 重试、`doas bash` 拿 root），不再无限重启登录。
 
 `.bash_profile` 与 waybar 配置归普通用户/root 所有，包管理器（伪 root 跑 `pkgbuild`）改不动别人的家目录，所以用一个一次性 unit 补齐：`clay-provision.service`（`Before=getty@tty1.service`，`ConditionPathExists=!/var/lib/clay-provision.done`）跑 `/usr/local/bin/clay-provision`，幂等追加 profile 钩子、给 waybar `custom/*` 补 `"return-type": "json"`，日志在 `/var/log/clay-provision.log`。
 
@@ -100,6 +104,6 @@ C=/path/to/rootfs BIG=1 bash tools/mk-ports.sh    # 连 spark-store(759M)/node(1
 
 ## 已知状态
 
-- 14 个 `clay-*`/`doas-lite` 包已在目标机器实装，`/var/lib/scratchpkg/db` 21 个包（`clay-session` 已到 `1.0-2`）
+- 14 个 `clay-*`/`doas-lite` 包已在目标机器实装，`/var/lib/scratchpkg/db` 21 个包（`clay-session` 已到 `1.0-5`）
 - `lfs-*` 14 个端口**只有定义、没有 payload**，`pkgbuild` 会直接报 payload 缺失；`lfs-base` 的排除清单最长，要单独切
 - 换机重放需要自己准备：cups 源码（约 8 MB）、node22 压缩包（约 28 MB），或者直接用重打包端口从现成根树切
