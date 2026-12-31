@@ -167,13 +167,13 @@ fi
 rm -rf "$STAGE"
 
 # —— 大体积组件：默认只写端口，payload 由 BIG=1 触发 ——
-mkport clay-node 22 "Node 22 预编译运行时（商店构建用）" "" "/opt/node22"
+mkport clay-node 22 "Node 22 预编译运行时（商店构建用）" "" "/opt/node22 /usr/bin/node /usr/bin/npm /usr/bin/npx /usr/bin/corepack"
 mkport clay-spark-store 5.4.0 "星火商店 5.4.0 本体（Electron 37）" "clay-node clay-nss clay-cups clay-tools clay-apm clay-jpeg8" \
   "/opt/spark-store /usr/bin/spark-store /usr/share/applications/spark-store.desktop /usr/share/polkit-1/actions/store.spark-app.spark-store.policy /usr/share/polkit-1/actions/store.spark-app.apm-uninstaller.policy"
 
 if [ "$BIG" = "1" ]; then
   echo "== 生成大体积 payload（约 1 GB，注意 5.7 G 剩余空间）=="
-  mkpayload clay-node 22 opt/node22
+  mkpayload clay-node 22 opt/node22 usr/bin/node usr/bin/npm usr/bin/npx usr/bin/corepack
   mkpayload clay-spark-store 5.4.0 opt/spark-store usr/bin/spark-store usr/share/applications/spark-store.desktop usr/share/polkit-1/actions/store.spark-app.spark-store.policy usr/share/polkit-1/actions/store.spark-app.apm-uninstaller.policy
 else
   echo "== clay-node / clay-spark-store 端口已就绪，payload 未切（需要时 BIG=1 重跑，约 +1 GB）=="
