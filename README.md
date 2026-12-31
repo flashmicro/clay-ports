@@ -152,6 +152,10 @@ C=/path/to/rootfs bash tools/runpkg.sh 'cd /usr/ports/local/lfs-wayland && pkgbu
 
 调试期留下的 `*.bak-<时间戳>`、`*.builtin-*`、断链 `QArchiver`（指向 APM 应用目录）共 14 个，已挪到 `/var/backups/clay-debug-20261231/`，不删也不进包；生成器另有两条硬排除：`var/backups` 整目录、以及 `*.bak|*.bak-*|*.bak2-*|*.orig|*.rej` 通配（`etc/group.bak-*`、`etc/resolv.conf.bak-*`、`usr/bin/spark-store.bak-*` 就是这么被挡住的）。
 
+## payload 账本
+
+`docs/payloads.sha256` 是 `/var/cache/scratchpkg/sources/` 里全部 payload 的校验和（`clay-*` 与 `lfs-*` 都在内），`docs/manifest.tsv` 是 clay 侧手写件的逐文件 sha256 账本（89 条，`tools/gen-manifest.sh` 生成、`verify` 复核 89/0/0 一致）。
+
 ## 不收录什么
 
 - `*.tar.gz` 源码压缩包（`hello-1.0.tar.gz`、`doas-lite-1.0.tar.gz`）
