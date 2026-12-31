@@ -143,6 +143,15 @@ C=/path/to/rootfs bash tools/runpkg.sh 'cd /usr/ports/local/lfs-wayland && pkgbu
 
 `lfs-firefox` 的两条边界：`/opt/firefox/updates/*.log` 与 `update_telemetry.json` 是 root 0600 的运行期状态，读不到也不该进包，payload 里会少这三条；`/opt/firefox` 在当前机器上是 `root:root`（早先真 root 装的），伪 root 装包改不动它的属主，所以在这台上重复装 `lfs-firefox` 会打 `Cannot utime/chown` 警告、内容不变——端口真正生效的场景是新机器（目录还不存在时）。
 
+## `/usr/local/bin` 与调试备份归谁
+
+`/usr/local/bin` 是这套系统里唯一"人手写出来的东西"的落脚点，26 个文件现在**全部有包**，没有一个是靠 `lfs-base` 兜的：
+
+- `clay-session`（`1.0-9`，25 个）：会话链 `clay-desktop/clay-start/clay-session/clay-session-prep/clay-provision`、电源 `clay-power`、日常工具 `shot/wifi/wifi-boot/wifi-setup/fm/picview/xdg-open/netdiag/verify-input/viewer-selftest/clayedit/itstool/flickos-session/swayimg`、商店取证 `spark-store-user/spark-store-diag/store-evidence/store-install-probe`，外加 6 个 systemd 文件（两个 oneshot unit、两个 `tty1/tty2` autologin 覆盖）
+- `lfs-firefox`：只剩 `firefox` 启动器
+
+调试期留下的 `*.bak-<时间戳>`、`*.builtin-*`、断链 `QArchiver`（指向 APM 应用目录）共 14 个，已挪到 `/var/backups/clay-debug-20261231/`，不删也不进包；生成器另有两条硬排除：`var/backups` 整目录、以及 `*.bak|*.bak-*|*.bak2-*|*.orig|*.rej` 通配（`etc/group.bak-*`、`etc/resolv.conf.bak-*`、`usr/bin/spark-store.bak-*` 就是这么被挡住的）。
+
 ## 不收录什么
 
 - `*.tar.gz` 源码压缩包（`hello-1.0.tar.gz`、`doas-lite-1.0.tar.gz`）
@@ -154,7 +163,7 @@ C=/path/to/rootfs bash tools/runpkg.sh 'cd /usr/ports/local/lfs-wayland && pkgbu
 
 ## 已知状态
 
-- 14 个 `clay-*`/`doas-lite` 包已在目标机器实装，`/var/lib/scratchpkg/db` 21 个包（`clay-session` 已到 `1.0-8`）
+- 14 个 `clay-*`/`doas-lite` 包已在目标机器实装，`/var/lib/scratchpkg/db` 23 个包（`clay-session` 已到 `1.0-9`）
 - `lfs-*` 共 12 个端口（`lfs-doubao-cli` 已换成 `lfs-firefox`），全部 12 个 payload 都已切好并抽查通过；`lfs-wayland`、`lfs-desktop`、`lfs-firefox` 已实装验证（树内 `labwc 0.20.3`、`foot 1.28.0`、`waybar 0.16.0`、`Firefox 162.0.2` 均可跑）
 - 换机重放需要自己准备：cups 源码（约 8 MB）、node22 官方压缩包（约 28 MB，`BIG=1` 跑 `mk-ports.sh` 才切 `clay-node`/`clay-spark-store` 的 payload），或者直接用重打包端口从现成根树切
 - `/opt/node22`(186 MB) 归 `clay-node` 端口；它的 payload 是未压缩 `.tar`（192 MB，比 xz 大一倍但省切包时间），四条 `/usr/bin` 软链原先漏在包外、现已补进 payload 与 db

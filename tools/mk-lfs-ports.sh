@@ -42,7 +42,7 @@ if [ -d "$DB" ]; then
 fi
 echo "包管理器已认领：$(wc -l <"$WORK/db-owned.txt") 条"
 
-EXCL=(proc sys dev run tmp lost+found build-extra media mnt home var/cache var/log var/lib/scratchpkg var/lib/apm usr/ports
+EXCL=(proc sys dev run tmp lost+found build-extra media mnt home var/cache var/log var/lib/scratchpkg var/lib/apm var/backups usr/ports
       root etc/shadow etc/shadow- etc/gshadow etc/gshadow- etc/sudoers etc/sudoers.d
       etc/credstore etc/credstore.encrypted etc/ssh etc/ssl/private etc/pki/private)
 
@@ -52,6 +52,7 @@ excluded() {
     case "$p" in "$e"|"$e"/*) return 0 ;; esac
   done
   case "$p" in
+    *.bak|*.bak-*|*.bak2-*|*.orig|*.rej) return 0 ;;         # 调试备份不进包
     etc/wpa_supplicant/wpa_supplicant-*.conf) return 0 ;;   # 无线口令不进包
     opt/firefox|opt/firefox/*) return 1 ;;                  # 上游 app，归 lfs-firefox
     opt|opt/*) return 0 ;;                                  # 其余 /opt 应用归各自的端口

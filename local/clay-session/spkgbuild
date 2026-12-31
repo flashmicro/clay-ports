@@ -7,7 +7,7 @@ maintainer="clay-ports contributors"
 
 name=clay-session
 version=1.0
-release=8
+release=9
 source=""
 nostrip=".*"
 NO_STRIP="yes"
