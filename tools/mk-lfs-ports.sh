@@ -15,6 +15,7 @@ set -u
 C=${C:?请用 C=/path/to/rootfs 指定根树}
 SOURCES=${SOURCES:-$C/var/cache/scratchpkg/sources}
 DB=${DB:-$C/var/lib/scratchpkg/db}
+PORTS=${PORTS:-$C/usr/ports/local}
 cd "$C" || exit 1
 
 LIST_ONLY=0
@@ -41,7 +42,7 @@ if [ -d "$DB" ]; then
 fi
 echo "包管理器已认领：$(wc -l <"$WORK/db-owned.txt") 条"
 
-EXCL=(proc sys dev run tmp lost+found build-extra media mnt home var/cache var/log var/lib/scratchpkg var/lib/apm usr/ports opt
+EXCL=(proc sys dev run tmp lost+found build-extra media mnt home var/cache var/log var/lib/scratchpkg var/lib/apm usr/ports
       root etc/shadow etc/shadow- etc/gshadow etc/gshadow- etc/sudoers etc/sudoers.d
       etc/credstore etc/credstore.encrypted etc/ssh etc/ssl/private etc/pki/private)
 
@@ -52,6 +53,8 @@ excluded() {
   done
   case "$p" in
     etc/wpa_supplicant/wpa_supplicant-*.conf) return 0 ;;   # 无线口令不进包
+    opt/firefox|opt/firefox/*) return 1 ;;                  # 上游 app，归 lfs-firefox
+    opt|opt/*) return 0 ;;                                  # 其余 /opt 应用归各自的端口
   esac
   return 1
 }
@@ -129,6 +132,7 @@ build_list lfs-desktop usr/bin/labwc usr/bin/swaybg usr/bin/foot usr/bin/swayimg
   usr/bin/waybar usr/bin/grim usr/bin/slurp usr/lib64/libwlroots\* usr/lib64/libfcft\* \
   usr/lib64/libtllist\* usr/lib64/libscenefx\* usr/share/labwc usr/share/wayland-sessions \
   usr/share/foot usr/share/swayimg usr/share/waybar usr/share/grim
+build_list lfs-firefox opt/firefox usr/local/bin/firefox
 
 # base = 整树 − 上面所有端口 − 排除项
 { find . -mindepth 1 \
@@ -139,8 +143,15 @@ build_list lfs-desktop usr/bin/labwc usr/bin/swaybg usr/bin/foot usr/bin/swayimg
     -print 2>/dev/null | sed 's#^\./##' | grep -v '^\.$' | sort -u
 } | filter_sets >"$WORK/lfs-base.txt"
 
+ver_of() {  # 优先跟端口自己的 version=，没有就用 LFS 版本号
+  local f=$PORTS/$1/spkgbuild
+  if [ -f "$f" ]; then
+    sed -n 's/^version=["]\{0,1\}\([^" ]*\)["]\{0,1\}$/\1/p' "$f" | head -1
+  fi
+}
+
 # —— 统计 + 生成 ——
-for name in lfs-kernel lfs-toolchain lfs-python lfs-docs lfs-fonts lfs-wayland lfs-cairo lfs-graphics lfs-gtk3 lfs-desktop lfs-base; do
+for name in lfs-kernel lfs-toolchain lfs-python lfs-docs lfs-fonts lfs-wayland lfs-cairo lfs-graphics lfs-gtk3 lfs-desktop lfs-firefox lfs-base; do
   f=$WORK/$name.txt
   [ -f "$f" ] || continue
   n=$(wc -l <"$f")
@@ -151,7 +162,8 @@ for name in lfs-kernel lfs-toolchain lfs-python lfs-docs lfs-fonts lfs-wayland l
   [ -n "$ONLY" ] && [ "$ONLY" != "$name" ] && continue
   [ "$n" -eq 0 ] && { echo "  （空清单，跳过）"; continue; }
   mkdir -p "$SOURCES"
-  out=$SOURCES/$name-13.1.tar.xz
+  v=$(ver_of "$name")
+  out=$SOURCES/$name-$v.tar.xz
   if XZ_OPT="-1 -T0" tar -C "$C" -c -J --no-recursion --ignore-failed-read -f "$out" --files-from="$f" 2>"$WORK/$name.err"; then
     printf '  -> %s （%s）\n' "$out" "$(numfmt --to=iec --suffix=B "$(stat -c %s "$out")")"
   else

@@ -111,9 +111,10 @@ root 侧的准备单独一个 unit：`clay-session-prep.service`（同样 `Befor
 | `lfs-graphics` | `usr/lib64/dri/`、`libGL/EGL/GLES/gbm/drm/vulkan*` | 29 | 26 MB | 5.0 MB |
 | `lfs-gtk3` | `libgtk-3/libgdk-3/libatk/libatspi`、`usr/share/{icons,mime,glib-2.0}` | 15588 | 56 MB | 11 MB |
 | `lfs-desktop` | `labwc/foot/waybar/swaybg/swayimg/grim`、`libwlroots/libfcft/libscenefx`、对应 share 目录 | 101 | 8.7 MB | 2.6 MB |
+| `lfs-firefox` | `/opt/firefox/` 整树（上游 linux-x64 解包，含自带 gtk3-x11）+ `usr/local/bin/firefox` 启动器 | 80 | 344 MB | 110 MB |
 | `lfs-base` | 整棵树减去上面全部、减去下表排除项 | 25826 | 1.2 GB | 282 MB |
 
-合计约 2.1 GB 未压缩 / 525 MB 压缩。切法：
+合计约 2.5 GB 未压缩 / 635 MB 压缩。切法：
 
 ```bash
 C=/path/to/rootfs bash tools/mk-lfs-ports.sh --list          # 只算体积，不落盘
@@ -126,8 +127,9 @@ C=/path/to/rootfs bash tools/verify-lfs-payloads.sh           # 条目数 / 越�
 
 1. **不和包管理器打架**：`/var/lib/scratchpkg/db/*` 里已认领的文件一条都不进 `lfs-*`（当前排除 44638 条）。
 2. **清单扁平化 + `tar --no-recursion`**：清单是逐个文件（目录也在内），靠 `--no-recursion` 保证不顺着目录把排除项卷进来——否则 `var/lib` 会把 4.3 GB 的 `/var/lib/apm` 数据一起打包。
-3. **排除的是数据和凭据，不是"不重要"**：`proc sys dev run tmp var/cache var/log var/lib/{apm,scratchpkg} home media mnt build-extra usr/ports opt`、`etc/shadow* etc/gshadow* etc/sudoers* etc/credstore* etc/ssh etc/ssl/private root`。口令和主机私钥不进分发包。
-4. **`/opt` 归应用端口**（`firefox`、`node22`、`spark-store` 是独立安装物），`lfs-base` 不碰。
+3. **必须写 `NO_STRIP="yes"`**：重打包端口的 `nostrip=".*"` 在这版 pkgbuild 里是死配置（见 `docs/PACKAGING.md` 坑 4），真正关 strip 的是环境变量 `NO_STRIP`。不写它，装出来的二进制会被 strip，字节和原树不一致（`foot`、`wayland-scanner` 都这样被改过）。
+4. **排除的是数据和凭据，不是"不重要"**：`proc sys dev run tmp var/cache var/log var/lib/{apm,scratchpkg} home media mnt build-extra usr/ports opt`、`etc/shadow* etc/gshadow* etc/sudoers* etc/credstore* etc/ssh etc/ssl/private root`。口令和主机私钥不进分发包。
+5. **`/opt` 归应用端口**（`firefox`、`node22`、`spark-store` 是独立安装物），`lfs-base` 不碰。
 
 装的时候必须带 `-c`（盘上这些文件早就存在）：
 
@@ -137,7 +139,9 @@ C=/path/to/rootfs bash tools/runpkg.sh 'cd /usr/ports/local/lfs-wayland && pkgbu
 
 注意：payload 由 whom 跑 `pkgbuild` 谁就落谁的属主（宿主侧伪 root 装出来是宿主用户），所以装 `lfs-base` 会把 `doas` 之类 4755 的 setuid 程序一起刷成普通位。这在目标机器上可以接受——重启后 `clay-session-prep.service` 会把 setuid 归位；但日常机器没必要装 base，它主要是给"新机器重放"用的。
 
-`lfs-doubao-cli` 是历史遗留定义：目标机 `/opt` 里没有 `doubao`（只有 `firefox`、`node22`、`spark-store`），没有内容可切。
+`lfs-firefox` 的前身是 `lfs-doubao-cli`——目标机 `/opt` 里从来没有 `doubao`，那个定义是空壳，已删。现在 `/opt` 的归属是：`firefox` → `lfs-firefox`、`spark-store` → `clay-spark-store`、`node22` → 尚无端口。
+
+`lfs-firefox` 的两条边界：`/opt/firefox/updates/*.log` 与 `update_telemetry.json` 是 root 0600 的运行期状态，读不到也不该进包，payload 里会少这三条；`/opt/firefox` 在当前机器上是 `root:root`（早先真 root 装的），伪 root 装包改不动它的属主，所以在这台上重复装 `lfs-firefox` 会打 `Cannot utime/chown` 警告、内容不变——端口真正生效的场景是新机器（目录还不存在时）。
 
 ## 不收录什么
 
@@ -151,6 +155,6 @@ C=/path/to/rootfs bash tools/runpkg.sh 'cd /usr/ports/local/lfs-wayland && pkgbu
 ## 已知状态
 
 - 14 个 `clay-*`/`doas-lite` 包已在目标机器实装，`/var/lib/scratchpkg/db` 21 个包（`clay-session` 已到 `1.0-8`）
-- `lfs-*` 共 12 个端口，其中 11 个的 payload 已切好并抽查通过（`lfs-wayland`、`lfs-desktop` 已实装验证）；`lfs-doubao-cli` 无组件、留给后续处置
+- `lfs-*` 共 12 个端口（`lfs-doubao-cli` 已换成 `lfs-firefox`），全部 12 个 payload 都已切好并抽查通过；`lfs-wayland`、`lfs-desktop`、`lfs-firefox` 已实装验证（树内 `labwc 0.20.3`、`foot 1.28.0`、`waybar 0.16.0`、`Firefox 162.0.2` 均可跑）
 - 换机重放需要自己准备：cups 源码（约 8 MB）、node22 压缩包（约 28 MB），或者直接用重打包端口从现成根树切
-- `/opt/firefox`(344 MB)、`/opt/node22`(186 MB) 目前没有归属端口，是纯手工安装物
+- `/opt/node22`(186 MB) 仍无归属端口（纯手工安装物，要收就照 `lfs-firefox` 的样子再开一个）

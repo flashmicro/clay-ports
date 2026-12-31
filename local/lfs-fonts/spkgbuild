@@ -6,7 +6,8 @@ name=lfs-fonts
 version=13.1
 release=1
 source=""
-nostrip=".*"
+nostrip=".*"          # 死配置（见 docs/PACKAGING.md 坑 4）
+NO_STRIP="yes"         # 重打包端口的真开关：绝不 strip，否则装出来的字节和原树不一致
 
 # 重打包 port：payload 由现行 LFS 根目录按文件清单切成 tar。
 # 清单与分组规则见 clay-ports 的 tools/mk-lfs-ports.sh
