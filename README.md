@@ -95,6 +95,50 @@ root 侧的准备单独一个 unit：`clay-session-prep.service`（同样 `Befor
 
 `.bash_profile` 与 waybar 配置归普通用户/root 所有，包管理器（伪 root 跑 `pkgbuild`）改不动别人的家目录，所以用一个一次性 unit 补齐：`clay-provision.service`（`Before=getty@tty1.service`，`ConditionPathExists=!/var/lib/clay-provision.done`）跑 `/usr/local/bin/clay-provision`，幂等追加 profile 钩子、给 waybar `custom/*` 补 `"return-type": "json"`，日志在 `/var/log/clay-provision.log`。
 
+## lfs-* 重打包端口：整棵树分批
+
+`clay-*` 收的是手工落盘的工具；LFS 本体（内核与模块、工具链、桌面库、文档）是另一组 `lfs-*` 端口，同样不编译，只是清单按块切。切块规则写死在 `tools/mk-lfs-ports.sh` 里，**按顺序先到先得，一块文件只归一个端口**：
+
+| 端口 | 收什么 | 条目 | 未压缩 | payload |
+|---|---|---:|---:|---:|
+| `lfs-kernel` | `boot/`、`lib/modules/` | 694 | 90 MB | 27 MB |
+| `lfs-toolchain` | `usr/include/`、`usr/lib{,exec}/gcc/`、`libstdc++/libgcc/libgomp/…`、`gcc/as/ld/objdump` 等 | 7174 | 283 MB | 80 MB |
+| `lfs-python` | `usr/lib/python3.14/`、`usr/include/python3.14/`、`libpython3`、`python3/pip3/idle3` | 7152 | 123 MB | 36 MB |
+| `lfs-docs` | `usr/share/{doc,info,man,locale}/` | 20420 | 290 MB | 67 MB |
+| `lfs-fonts` | `usr/share/{fonts,fontconfig}/` | 72 | 27 MB | 13 MB |
+| `lfs-wayland` | `libwayland*`、`libxkbcommon*`、`usr/share/wayland{,-protocols}/`、`wayland-scanner` | 136 | 2.0 MB | 424 KB |
+| `lfs-cairo` | `libcairo*`、`libpixman-1*` | 12 | 3.0 MB | 1.2 MB |
+| `lfs-graphics` | `usr/lib64/dri/`、`libGL/EGL/GLES/gbm/drm/vulkan*` | 29 | 26 MB | 5.0 MB |
+| `lfs-gtk3` | `libgtk-3/libgdk-3/libatk/libatspi`、`usr/share/{icons,mime,glib-2.0}` | 15588 | 56 MB | 11 MB |
+| `lfs-desktop` | `labwc/foot/waybar/swaybg/swayimg/grim`、`libwlroots/libfcft/libscenefx`、对应 share 目录 | 101 | 8.7 MB | 2.6 MB |
+| `lfs-base` | 整棵树减去上面全部、减去下表排除项 | 25826 | 1.2 GB | 282 MB |
+
+合计约 2.1 GB 未压缩 / 525 MB 压缩。切法：
+
+```bash
+C=/path/to/rootfs bash tools/mk-lfs-ports.sh --list          # 只算体积，不落盘
+C=/path/to/rootfs bash tools/mk-lfs-ports.sh                 # 全部切（xz -1，双核 i3 约 4 分钟）
+C=/path/to/rootfs bash tools/mk-lfs-ports.sh --only lfs-base  # 单切某一块
+C=/path/to/rootfs bash tools/verify-lfs-payloads.sh           # 条目数 / 越界路径 / 抽样 sha256
+```
+
+几条硬规则，改清单前先看：
+
+1. **不和包管理器打架**：`/var/lib/scratchpkg/db/*` 里已认领的文件一条都不进 `lfs-*`（当前排除 44638 条）。
+2. **清单扁平化 + `tar --no-recursion`**：清单是逐个文件（目录也在内），靠 `--no-recursion` 保证不顺着目录把排除项卷进来——否则 `var/lib` 会把 4.3 GB 的 `/var/lib/apm` 数据一起打包。
+3. **排除的是数据和凭据，不是"不重要"**：`proc sys dev run tmp var/cache var/log var/lib/{apm,scratchpkg} home media mnt build-extra usr/ports opt`、`etc/shadow* etc/gshadow* etc/sudoers* etc/credstore* etc/ssh etc/ssl/private root`。口令和主机私钥不进分发包。
+4. **`/opt` 归应用端口**（`firefox`、`node22`、`spark-store` 是独立安装物），`lfs-base` 不碰。
+
+装的时候必须带 `-c`（盘上这些文件早就存在）：
+
+```bash
+C=/path/to/rootfs bash tools/runpkg.sh 'cd /usr/ports/local/lfs-wayland && pkgbuild -i -c'
+```
+
+注意：payload 由 whom 跑 `pkgbuild` 谁就落谁的属主（宿主侧伪 root 装出来是宿主用户），所以装 `lfs-base` 会把 `doas` 之类 4755 的 setuid 程序一起刷成普通位。这在目标机器上可以接受——重启后 `clay-session-prep.service` 会把 setuid 归位；但日常机器没必要装 base，它主要是给"新机器重放"用的。
+
+`lfs-doubao-cli` 是历史遗留定义：目标机 `/opt` 里没有 `doubao`（只有 `firefox`、`node22`、`spark-store`），没有内容可切。
+
 ## 不收录什么
 
 - `*.tar.gz` 源码压缩包（`hello-1.0.tar.gz`、`doas-lite-1.0.tar.gz`）
@@ -106,6 +150,7 @@ root 侧的准备单独一个 unit：`clay-session-prep.service`（同样 `Befor
 
 ## 已知状态
 
-- 14 个 `clay-*`/`doas-lite` 包已在目标机器实装，`/var/lib/scratchpkg/db` 21 个包（`clay-session` 已到 `1.0-5`）
-- `lfs-*` 14 个端口**只有定义、没有 payload**，`pkgbuild` 会直接报 payload 缺失；`lfs-base` 的排除清单最长，要单独切
+- 14 个 `clay-*`/`doas-lite` 包已在目标机器实装，`/var/lib/scratchpkg/db` 21 个包（`clay-session` 已到 `1.0-8`）
+- `lfs-*` 共 12 个端口，其中 11 个的 payload 已切好并抽查通过（`lfs-wayland`、`lfs-desktop` 已实装验证）；`lfs-doubao-cli` 无组件、留给后续处置
 - 换机重放需要自己准备：cups 源码（约 8 MB）、node22 压缩包（约 28 MB），或者直接用重打包端口从现成根树切
+- `/opt/firefox`(344 MB)、`/opt/node22`(186 MB) 目前没有归属端口，是纯手工安装物

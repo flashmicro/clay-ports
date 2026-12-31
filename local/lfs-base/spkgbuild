@@ -14,7 +14,8 @@ nostrip=".*"
 #   usr/lib/python3.14/*             -> python 包（待做）
 #   usr/share/{doc,info,man,locale}/* -> 文档包（待做）
 #   proc sys dev run tmp logs scripts var/log lost+found var/{cache,lib}/scratchpkg
-PAYLOAD=/var/cache/scratchpkg/sources/lfs-base-13.1.tar
+# 清单与分组规则见 clay-ports 的 tools/mk-lfs-ports.sh
+PAYLOAD=/var/cache/scratchpkg/sources/lfs-base-13.1.tar.xz
 
 build() {
 	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }

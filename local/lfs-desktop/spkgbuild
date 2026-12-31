@@ -9,7 +9,8 @@ source=""
 nostrip=".*"
 
 # 重打包 port：payload 由现行 LFS 根目录按文件清单切成 tar。
-PAYLOAD=/var/cache/scratchpkg/sources/lfs-desktop-13.1.tar
+# 清单与分组规则见 clay-ports 的 tools/mk-lfs-ports.sh
+PAYLOAD=/var/cache/scratchpkg/sources/lfs-desktop-13.1.tar.xz
 
 build() {
 	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
