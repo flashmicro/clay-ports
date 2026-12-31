@@ -1,0 +1,14 @@
+description="Minimal hello program used to verify the scratchpkg port"
+homepage="https://example.invalid/hello"
+maintainer="clay-ports contributors"
+
+name=hello
+version=1.0
+release=1
+source="hello-1.0.tar.gz"
+
+build() {
+	cd $name-$version
+	cc -O2 -Wall -o hello hello.c
+	install -Dm755 hello "$PKG"/usr/bin/hello
+}

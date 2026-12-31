@@ -1,0 +1,15 @@
+description="doas-lite: minimal doas replacement (setuid, no password prompt, ulimit/libc only)"
+homepage="https://github.com/flashmicro/clay-ports"
+maintainer="clay-ports contributors"
+
+name=doas-lite
+version=1.0
+release=1
+source="doas-lite-1.0.tar.gz"
+
+build() {
+	cd doas-lite-1.0
+	cc -O2 -o doas doas-lite.c || return 1
+	install -Dm4755 doas "$PKG"/usr/bin/doas
+	install -Dm644 doas.conf "$PKG"/etc/doas.conf
+}

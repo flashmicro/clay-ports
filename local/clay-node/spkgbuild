@@ -1,0 +1,23 @@
+# description	: Node 22 预编译运行时（商店构建用）
+# maintainer	: clay-ports contributors（重打包：payload 取自现行根树）
+
+description="Node 22 预编译运行时（商店构建用）"
+homepage="https://github.com/flashmicro/clay-ports"
+maintainer="clay-ports contributors"
+
+name=clay-node
+version=22
+release=1
+source=""
+nostrip=".*"
+NO_STRIP="yes"
+
+# 重打包 port：payload 是现行根树里的成品文件清单，由 mk-ports.sh 生成。
+# 清单（根树内相对路径，去掉开头斜杠）：
+#   /opt/node22
+PAYLOAD=/var/cache/scratchpkg/sources/clay-node-22.tar
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}

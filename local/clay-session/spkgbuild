@@ -1,0 +1,37 @@
+# description	: clay 桌面/会话/取证脚本（/usr/local/bin 一组，含 clay-desktop 与 clay-session）
+# maintainer	: clay-ports contributors（重打包：payload 取自现行根树）
+
+description="clay 桌面/会话/取证脚本（/usr/local/bin 一组，含 clay-desktop 与 clay-session）"
+homepage="https://github.com/flashmicro/clay-ports"
+maintainer="clay-ports contributors"
+
+name=clay-session
+version=1.0
+release=1
+source=""
+nostrip=".*"
+NO_STRIP="yes"
+
+# 重打包 port：payload 是现行根树里的成品文件清单，由 mk-ports.sh 生成。
+# 清单（根树内相对路径，去掉开头斜杠）：
+#   /usr/local/bin/clay-desktop
+#   /usr/local/bin/clay-session
+#   /usr/local/bin/clay-fix-bookmarks
+#   /usr/local/bin/netdiag
+#   /usr/local/bin/viewer-selftest
+#   /usr/local/bin/picview
+#   /usr/local/bin/fm
+#   /usr/local/bin/shot
+#   /usr/local/bin/wifi
+#   /usr/local/bin/wifi-boot
+#   /usr/local/bin/spark-store-user
+#   /usr/local/bin/spark-store-diag
+#   /usr/local/bin/store-evidence
+#   /usr/local/bin/store-install-probe
+#   /usr/local/bin/xdg-open
+PAYLOAD=/var/cache/scratchpkg/sources/clay-session-1.0.tar
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}

@@ -1,0 +1,35 @@
+# description	: NSS 3.126 + NSPR 4.40（修 Electron 37 白屏）
+# maintainer	: clay-ports contributors（重打包：payload 取自现行根树）
+
+description="NSS 3.126 + NSPR 4.40（修 Electron 37 白屏）"
+homepage="https://github.com/flashmicro/clay-ports"
+maintainer="clay-ports contributors"
+
+name=clay-nss
+version=3.126
+release=1
+source=""
+nostrip=".*"
+NO_STRIP="yes"
+
+# 重打包 port：payload 是现行根树里的成品文件清单，由 mk-ports.sh 生成。
+# 清单（根树内相对路径，去掉开头斜杠）：
+#   /usr/lib64/libnspr4.so
+#   /usr/lib64/libplc4.so
+#   /usr/lib64/libplds4.so
+#   /usr/lib64/libnss3.so
+#   /usr/lib64/libnssutil3.so
+#   /usr/lib64/libsmime3.so
+#   /usr/lib64/libssl3.so
+#   /usr/lib64/libsoftokn3.so
+#   /usr/lib64/libfreebl3.so
+#   /usr/lib64/libfreeblpriv3.so
+#   /usr/lib64/libnssckbi.so
+#   /usr/lib64/libnssdbm3.so
+#   /usr/lib64/libnsssysinit.so
+PAYLOAD=/var/cache/scratchpkg/sources/clay-nss-3.126.tar
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}

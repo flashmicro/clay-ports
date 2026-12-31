@@ -1,0 +1,13 @@
+# 源码压缩包与 payload：都是二进制/大文件，不进仓库
+*.tar.gz
+*.tar.xz
+*.tar.bz2
+*.tar.zst
+*.tar
+
+# pkgbuild 生成物
+.pkgfiles
+.checksums
+*.orig
+*.rej
+*.bak*

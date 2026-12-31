@@ -1,0 +1,22 @@
+description="LFS 13.1 base system: userland needed to boot to a command line (repack port)"
+homepage="https://www.linuxfromscratch.org/lfs/"
+maintainer="clay-ports contributors"
+
+name=lfs-base
+version=13.1
+release=1
+source=""
+nostrip=".*"
+
+# 重打包 port。payload 由现行 LFS 根目录排除下列内容后打成 tar：
+#   boot/*  lib/modules/*            -> 归 lfs-kernel
+#   usr/include/*  usr/libexec/gcc/*  usr/lib/gcc/*   -> 工具链包（待做）
+#   usr/lib/python3.14/*             -> python 包（待做）
+#   usr/share/{doc,info,man,locale}/* -> 文档包（待做）
+#   proc sys dev run tmp logs scripts var/log lost+found var/{cache,lib}/scratchpkg
+PAYLOAD=/var/cache/scratchpkg/sources/lfs-base-13.1.tar
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}

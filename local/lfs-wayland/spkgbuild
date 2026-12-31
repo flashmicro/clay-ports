@@ -1,0 +1,17 @@
+description="LFS 13.1 desktop: wayland, wlroots, libinput, libxkbcommon, xkeyboard-config (repack port)"
+homepage="https://www.linuxfromscratch.org/blfs/"
+maintainer="clay-ports contributors"
+
+name=lfs-wayland
+version=13.1
+release=1
+source=""
+nostrip=".*"
+
+# 重打包 port：payload 由现行 LFS 根目录按文件清单切成 tar。
+PAYLOAD=/var/cache/scratchpkg/sources/lfs-wayland-13.1.tar
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}

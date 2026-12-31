@@ -1,0 +1,18 @@
+description="LFS 13.1 toolchain: gcc headers/driver and gcc runtime libs (repack port)"
+homepage="https://www.linuxfromscratch.org/lfs/"
+maintainer="clay-ports contributors"
+
+name=lfs-toolchain
+version=13.1
+release=1
+source=""
+nostrip=".*"
+
+# 重打包 port：payload 由 LFS 根目录对应子树原样打出（不压缩 tar），
+# build 只做解包，不做任何编译/裁剪。
+PAYLOAD=/var/cache/scratchpkg/sources/lfs-toolchain-13.1.tar
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}

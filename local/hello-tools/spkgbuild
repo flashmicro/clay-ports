@@ -1,0 +1,20 @@
+description="Tiny wrapper that exercises scratchpkg dependency resolution"
+homepage="https://example.invalid/hello-tools"
+maintainer="clay-ports contributors"
+
+name=hello-tools
+version=0.1
+release=1
+source=""
+depends="hello"
+
+build() {
+	mkdir -p "$PKG"/usr/bin
+	cat > "$PKG"/usr/bin/hello-twice <<- 'EOF'
+	#!/bin/sh
+	# prints the greeting twice, requires the hello package
+	hello
+	hello
+	EOF
+	chmod 755 "$PKG"/usr/bin/hello-twice
+}

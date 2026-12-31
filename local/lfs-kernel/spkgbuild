@@ -1,0 +1,18 @@
+description="LFS 13.1 base system: kernel image, initramfs and modules (repack port)"
+homepage="https://www.linuxfromscratch.org/lfs/"
+maintainer="clay-ports contributors"
+
+name=lfs-kernel
+version=7.1.8
+release=1
+source=""
+nostrip=".*"
+
+# 这是「重打包 port」：不做编译，payload 由现行 LFS 根目录打成 tar 放在
+# /var/cache/scratchpkg/sources/ 下，build() 把内容铺进 $PKG。
+PAYLOAD=/var/cache/scratchpkg/sources/lfs-kernel-7.1.8.tar
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}

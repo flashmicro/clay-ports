@@ -1,0 +1,33 @@
+# description	: 商店/桌面所需命令行工具：aria2 薄壳、curl、zenity、libnotify、desktop-file-utils、bubblewrap、fuse3、unzip 兼容层、xdg-utils 兼容层
+# maintainer	: clay-ports contributors（重打包：payload 取自现行根树）
+
+description="商店/桌面所需命令行工具：aria2 薄壳、curl、zenity、libnotify、desktop-file-utils、bubblewrap、fuse3、unzip 兼容层、xdg-utils 兼容层"
+homepage="https://github.com/flashmicro/clay-ports"
+maintainer="clay-ports contributors"
+
+name=clay-tools
+version=2026.12.31
+release=1
+source=""
+nostrip=".*"
+NO_STRIP="yes"
+
+# 重打包 port：payload 是现行根树里的成品文件清单，由 mk-ports.sh 生成。
+# 清单（根树内相对路径，去掉开头斜杠）：
+#   /usr/bin/aria2c
+#   /usr/bin/curl
+#   /usr/bin/zenity
+#   /usr/bin/notify-send
+#   /usr/bin/desktop-file-validate
+#   /usr/bin/bwrap
+#   /usr/bin/fusermount3
+#   /usr/bin/unzip
+#   /usr/bin/xdg-open
+#   /usr/bin/xdg-mime
+#   /usr/bin/xdg-settings
+PAYLOAD=/var/cache/scratchpkg/sources/clay-tools-2026.12.31.tar
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}

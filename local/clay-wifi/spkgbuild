@@ -1,0 +1,26 @@
+# description	: 无线开机自连：wifi-autoconnect 服务 + override(wifi-boot,150s) + 25-wlan.network（不含 wpa 口令）
+# maintainer	: clay-ports contributors（重打包：payload 取自现行根树）
+
+description="无线开机自连：wifi-autoconnect 服务 + override(wifi-boot,150s) + 25-wlan.network（不含 wpa 口令）"
+homepage="https://github.com/flashmicro/clay-ports"
+maintainer="clay-ports contributors"
+
+name=clay-wifi
+version=1.0
+release=1
+source=""
+nostrip=".*"
+NO_STRIP="yes"
+
+# 重打包 port：payload 是现行根树里的成品文件清单，由 mk-ports.sh 生成。
+# 清单（根树内相对路径，去掉开头斜杠）：
+#   /usr/lib/systemd/system/wifi-autoconnect.service
+#   /etc/systemd/system/multi-user.target.wants/wifi-autoconnect.service
+#   /etc/systemd/system/wifi-autoconnect.service.d/override.conf
+#   /etc/systemd/network/25-wlan.network
+PAYLOAD=/var/cache/scratchpkg/sources/clay-wifi-1.0.tar
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}

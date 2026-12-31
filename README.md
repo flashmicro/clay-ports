@@ -1,0 +1,92 @@
+# clay-ports
+
+`clay` 系统的 scratchpkg 本地端口树（`spkgbuild`）：一台自建 LFS 13.1-systemd + labwc 纯 Wayland 机器上**自己写的那部分**包定义。上游端口（`main`）由 `portsync` 从 venomlinux 仓库拉取，不在本仓库里。
+
+**仓库里只有端口定义文本，没有任何二进制、源码压缩包或构建产物**（见文末「不收录什么」）。
+
+## 结构
+
+```
+local/                    自建端口（27 个）
+  clay-*                  12 个：星火商店体系与桌面组件，全是"重打包端口"
+  doas-lite               真源码端口（4 KB 源码包，仓库里不含源码，需自备）
+  hello  hello-tools      联调用的样例端口
+  lfs-*                   14 个：LFS/BLFS 系统骨架端口（暂未切 payload）
+tools/
+  mk-ports.sh             从现行根树切 payload 并生成重打包端口
+  runpkg.sh               宿主侧把根树 bind 成 / 起伪 root 跑 pkgbuild，免进目标机控制台
+docs/
+  PACKAGING.md            打包与实装的完整记录：机制、八个坑、结果
+```
+
+每个端口目录里最多三种文件：
+
+| 文件 | 作用 |
+|---|---|
+| `spkgbuild` | 端口描述。`pkgbuild` 只读**当前目录**的它，所以要先 `cd` 进端口目录 |
+| `depends` | 依赖清单，一行一个包名。生效的是这个文件，不是 `spkgbuild` 里的 `depends=` 变量 |
+| `*.tar.gz` | 源码包。本仓库不含，需要时自行放回端口目录 |
+
+## 用法
+
+在目标机上把仓库放到 `/usr/ports/local`（或任意目录），并在 `/etc/scratchpkg.repo` 里加一行。**本地仓库不要写 URL**，`portsync` 会自动跳过：
+
+```
+/usr/ports/main         https://codeberg.org/venomlinux/main
+/usr/ports/local
+```
+
+然后：
+
+```bash
+scratch path clay-nss             # 端口位置
+scratch depends clay-spark-store  # 依赖
+scratch deplist clay-spark-store  # 完整安装顺序（依赖在前）
+scratch info clay-nss             # 版本与是否已装
+scratch install -y clay-spark-store
+
+# 或者不走 scratch，直接单端口构建
+cd /usr/ports/local/clay-nss && pkgbuild -i -c
+```
+
+`-c` 表示忽略冲突（首次接管盘上已存在的文件必须加）；改了东西重装用 `pkgbuild -f -r -c`。
+
+## 两类端口
+
+**重打包端口**（`clay-*` 全部）：不编译，直接把根树上已经跑通的成品文件切成 tar 当 payload。这类端口的 `source=""`，`build()` 只做解包：
+
+```sh
+source=""
+nostrip=".*"          # 这版 pkgbuild 里是死配置，见 docs/PACKAGING.md 坑 4
+NO_STRIP="yes"        # 真正关 strip 的开关
+PAYLOAD=/var/cache/scratchpkg/sources/<name>-<version>.tar   # 必须写根内绝对路径
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}
+```
+
+payload 不在仓库里（它就是二进制），要用 `tools/mk-ports.sh` 从一台已经装好的机器上切出来：
+
+```bash
+C=/path/to/rootfs bash tools/mk-ports.sh          # 小件，约 8 MB
+C=/path/to/rootfs BIG=1 bash tools/mk-ports.sh    # 连 spark-store(759M)/node(192M) 一起切
+```
+
+**源码端口**：`source=` 指向端口目录里的源码包，`build()` 里编译安装（`doas-lite` 是这样，`hello` 也是）。
+
+## 不收录什么
+
+- `*.tar.gz` 源码压缩包（`hello-1.0.tar.gz`、`doas-lite-1.0.tar.gz`）
+- payload tar（`/var/cache/scratchpkg/sources/` 里的 `<name>-<version>.tar`，本质是二进制快照）
+- `pkgbuild` 生成的 `.pkgfiles`、`.checksums`（可重建；前者是本机装了什么文件的长清单）
+- `spkgbuild.orig` 之类的临时备份
+- 任何口令：无线配置 `wpa_supplicant-*.conf` 不进包也不进仓库
+- APM 应用目录 `/var/lib/apm`（那是数据，不是包）
+
+## 已知状态
+
+- 13 个 `clay-*`/`doas-lite` 包已在目标机器实装，`/var/lib/scratchpkg/db` 21 个包
+- `lfs-*` 14 个端口**只有定义、没有 payload**，`pkgbuild` 会直接报 payload 缺失；`lfs-base` 的排除清单最长，要单独切
+- 换机重放需要自己准备：cups 源码（约 8 MB）、node22 压缩包（约 28 MB），或者直接用重打包端口从现成根树切

@@ -1,0 +1,23 @@
+description="Doubao CLI 2.41.1 (linux-x64): upstream binary repack, third-party deps isolated in /opt/dblib"
+homepage="https://www.doubao.com/"
+maintainer="clay-ports contributors"
+
+name=lfs-doubao-cli
+version=2.41.1
+release=1
+source=""
+nostrip=".*"
+
+# 第三方二进制重打包 port（不是从源码编译）。
+# payload 三块：
+#   opt/doubao/*  上游 app 目录：doubao 主程序、8 个私有 .so、resources/、manifest.json
+#                 （主程序 RPATH=$ORIGIN，私有库靠这个自己找，不需要 ld.so.conf）
+#   opt/dblib/*   18 个 LFS 缺的库：gnutls 组、gcrypt 组、NSS 组 + 4 个 NSS dlopen 组件(.so/.chk)
+#                 放 /opt 隔离，避免 libffi/libgmp 同名不同版本顶掉 LFS 自己的
+#   usr/bin/doubao  包装脚本，设 LD_LIBRARY_PATH=/opt/dblib 后 exec
+PAYLOAD=/var/cache/scratchpkg/sources/lfs-doubao-cli-2.41.1.tar
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}

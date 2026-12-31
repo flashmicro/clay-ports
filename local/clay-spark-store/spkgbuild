@@ -1,0 +1,27 @@
+# description	: 星火商店 5.4.0 本体（Electron 37）
+# maintainer	: clay-ports contributors（重打包：payload 取自现行根树）
+
+description="星火商店 5.4.0 本体（Electron 37）"
+homepage="https://github.com/flashmicro/clay-ports"
+maintainer="clay-ports contributors"
+
+name=clay-spark-store
+version=5.4.0
+release=1
+source=""
+nostrip=".*"
+NO_STRIP="yes"
+
+# 重打包 port：payload 是现行根树里的成品文件清单，由 mk-ports.sh 生成。
+# 清单（根树内相对路径，去掉开头斜杠）：
+#   /opt/spark-store
+#   /usr/bin/spark-store
+#   /usr/share/applications/spark-store.desktop
+#   /usr/share/polkit-1/actions/store.spark-app.spark-store.policy
+#   /usr/share/polkit-1/actions/store.spark-app.apm-uninstaller.policy
+PAYLOAD=/var/cache/scratchpkg/sources/clay-spark-store-5.4.0.tar
+
+build() {
+	[ -f "$PAYLOAD" ] || { echo "payload 缺失: $PAYLOAD" >&2; return 1; }
+	tar -C "$PKG" -xpf "$PAYLOAD" --no-same-owner || return 1
+}
