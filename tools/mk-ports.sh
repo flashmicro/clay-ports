@@ -18,8 +18,8 @@ HOMEPAGE=${HOMEPAGE:-https://github.com/flashmicro/clay-ports}
 
 mkdir -p "$PORTS" "$SRC" || { echo "无法创建 $PORTS / $SRC" >&2; exit 1; }
 
-mkport() {  # $1=name $2=version $3=desc $4=depends $5=文件列表(空格分隔，相对根树)
-  local n="$1" v="$2" d="$3" dep="$4" files="$5"
+mkport() {  # $1=name $2=version $3=desc $4=depends $5=文件列表(空格分隔，相对根树) [$6=release]
+  local n="$1" v="$2" d="$3" dep="$4" files="$5" rel="${6:-1}"
   mkdir -p "$PORTS/$n" || return 1
   {
     echo "# description	: $d"
@@ -31,7 +31,7 @@ mkport() {  # $1=name $2=version $3=desc $4=depends $5=文件列表(空格分隔
     echo
     echo "name=$n"
     echo "version=$v"
-    echo "release=1"
+    echo "release=$rel"
     echo "source=\"\""
     # 这个 pkgbuild 的 nostrip 是按字面匹配（*"$pattern"* 里 * 被引号吃掉），
     # 写 nostrip=".*" 根本匹配不上；真正关 strip 要靠 NO_STRIP（pkgbuild 第 650 行默认 no）。
@@ -104,14 +104,18 @@ mkport clay-jpeg8 1.0 "JPEG 8 ABI libjpeg.so.8（bennu-decoder 需要）" "" \
   "/usr/lib64/libjpeg.so.8 /usr/lib64/libjpeg.so.8.0.2 /usr/lib/libjpeg.so.8"
 mkpayload clay-jpeg8 1.0 usr/lib64/libjpeg.so.8 usr/lib64/libjpeg.so.8.0.2 usr/lib/libjpeg.so.8
 
-mkport clay-session 1.0 "clay 桌面/会话/取证脚本（/usr/local/bin 一组，含 clay-desktop 与 clay-session）" "" \
-  "/usr/local/bin/clay-desktop /usr/local/bin/clay-session /usr/local/bin/clay-fix-bookmarks /usr/local/bin/netdiag /usr/local/bin/viewer-selftest /usr/local/bin/picview /usr/local/bin/fm /usr/local/bin/shot /usr/local/bin/wifi /usr/local/bin/wifi-boot /usr/local/bin/spark-store-user /usr/local/bin/spark-store-diag /usr/local/bin/store-evidence /usr/local/bin/store-install-probe /usr/local/bin/xdg-open"
+mkport clay-session 1.0 "clay 桌面/会话/取证脚本与 tty1 直启会话（clay-desktop/clay-session/clay-start/clay-provision + systemd 覆盖）" "" \
+  "/usr/local/bin/clay-desktop /usr/local/bin/clay-session /usr/local/bin/clay-fix-bookmarks /usr/local/bin/netdiag /usr/local/bin/viewer-selftest /usr/local/bin/picview /usr/local/bin/fm /usr/local/bin/shot /usr/local/bin/wifi /usr/local/bin/wifi-boot /usr/local/bin/spark-store-user /usr/local/bin/spark-store-diag /usr/local/bin/store-evidence /usr/local/bin/store-install-probe /usr/local/bin/xdg-open /usr/local/bin/clay-start /usr/local/bin/clay-provision /etc/systemd/system/clay-provision.service /etc/systemd/system/multi-user.target.wants/clay-provision.service /etc/systemd/system/getty@tty1.service.d/autologin.conf /etc/systemd/system/getty@tty2.service.d/autologin.conf" 2
 mkpayload clay-session 1.0 \
   usr/local/bin/clay-desktop usr/local/bin/clay-session usr/local/bin/clay-fix-bookmarks \
   usr/local/bin/netdiag usr/local/bin/viewer-selftest usr/local/bin/picview usr/local/bin/fm \
   usr/local/bin/shot usr/local/bin/wifi usr/local/bin/wifi-boot usr/local/bin/spark-store-user \
   usr/local/bin/spark-store-diag usr/local/bin/store-evidence usr/local/bin/store-install-probe \
-  usr/local/bin/xdg-open
+  usr/local/bin/xdg-open usr/local/bin/clay-start usr/local/bin/clay-provision \
+  etc/systemd/system/clay-provision.service \
+  etc/systemd/system/multi-user.target.wants/clay-provision.service \
+  etc/systemd/system/getty@tty1.service.d/autologin.conf \
+  etc/systemd/system/getty@tty2.service.d/autologin.conf
 
 mkport clay-skel 1.0 "家目录骨架：/etc/skel（书签与 XDG 目录的唯一来源）" "" \
   "/etc/skel /etc/skel/.bashrc /etc/skel/.bash_profile /etc/skel/.config /etc/skel/.config/user-dirs.dirs /etc/skel/.config/gtk-3.0"

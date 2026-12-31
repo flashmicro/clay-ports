@@ -1,13 +1,13 @@
 # description	: clay 桌面/会话/取证脚本（/usr/local/bin 一组，含 clay-desktop 与 clay-session）
 # maintainer	: clay-ports contributors（重打包：payload 取自现行根树）
 
-description="clay 桌面/会话/取证脚本（/usr/local/bin 一组，含 clay-desktop 与 clay-session）"
+description="clay 桌面/会话/取证脚本与 tty1 直启会话（clay-desktop/clay-session/clay-start/clay-provision + systemd 覆盖）"
 homepage="https://github.com/flashmicro/clay-ports"
 maintainer="clay-ports contributors"
 
 name=clay-session
 version=1.0
-release=1
+release=2
 source=""
 nostrip=".*"
 NO_STRIP="yes"
@@ -29,6 +29,11 @@ NO_STRIP="yes"
 #   /usr/local/bin/store-evidence
 #   /usr/local/bin/store-install-probe
 #   /usr/local/bin/xdg-open
+#   /usr/local/bin/clay-start      （tty1 直启 labwc，普通用户身份）
+#   /usr/local/bin/clay-provision  （开机一次性补 root 才能写的用户侧配置）
+#   /etc/systemd/system/clay-provision.service (+ multi-user.target.wants 软链)
+#   /etc/systemd/system/getty@tty1.service.d/autologin.conf  （--autologin clay）
+#   /etc/systemd/system/getty@tty2.service.d/autologin.conf  （--autologin root，救援口）
 PAYLOAD=/var/cache/scratchpkg/sources/clay-session-1.0.tar
 
 build() {
