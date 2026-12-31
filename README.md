@@ -170,4 +170,5 @@ C=/path/to/rootfs bash tools/runpkg.sh 'cd /usr/ports/local/lfs-wayland && pkgbu
 - 14 个 `clay-*`/`doas-lite` 包已在目标机器实装，`/var/lib/scratchpkg/db` 23 个包（`clay-session` 已到 `1.0-9`）
 - `lfs-*` 共 12 个端口（`lfs-doubao-cli` 已换成 `lfs-firefox`），全部 12 个 payload 都已切好并抽查通过；`lfs-wayland`、`lfs-desktop`、`lfs-firefox` 已实装验证（树内 `labwc 0.20.3`、`foot 1.28.0`、`waybar 0.16.0`、`Firefox 162.0.2` 均可跑）
 - 换机重放需要自己准备：cups 源码（约 8 MB）、node22 官方压缩包（约 28 MB，`BIG=1` 跑 `mk-ports.sh` 才切 `clay-node`/`clay-spark-store` 的 payload），或者直接用重打包端口从现成根树切
+- 构建中间物（源码树、离线包、账本）已从 clay 根树搬到 `/media/her/vg_data/build-extra`（4.7 GB，vg_data 分区），`/media/her/storage/clay/build-extra` 只留一个软链；账本脚本在 `clay-manifest/` 下
 - `/opt/node22`(186 MB) 归 `clay-node` 端口；它的 payload 是未压缩 `.tar`（192 MB，比 xz 大一倍但省切包时间），四条 `/usr/bin` 软链原先漏在包外、现已补进 payload 与 db

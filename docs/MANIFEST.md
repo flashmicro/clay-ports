@@ -14,12 +14,12 @@ clay 里装了 scratchpkg，但数据库只有 8 个包（`boost enchant fcitx5 
 
 | 组件 | 版本 / 内容 | 落点 | 体积 | 来源 | 重放 |
 |---|---|---|---|---|---|
-| `nss-nspr` | NSS 3.126 + NSPR 4.40 | `/usr/lib64/lib{nss,nspr,softokn,freebl,…}.so` 共 13 个 | 5.1 MB | 源码与构建目录 `/build-extra/nss-build`（304 M）；旧库备份 `/build-extra/nss-backup-3.110` | `work/stage11b-install-nss.sh` |
+| `nss-nspr` | NSS 3.126 + NSPR 4.40 | `/usr/lib64/lib{nss,nspr,softokn,freebl,…}.so` 共 13 个 | 5.1 MB | 源码与构建目录 `/media/her/vg_data/build-extra/nss-build`（304 M）；旧库备份 `/media/her/vg_data/build-extra/nss-backup-3.110` | `work/stage11b-install-nss.sh` |
 | `cups` | CUPS 2.4.19（`libcups.so.2` 596 KB） | `/usr/lib64/libcups*.so*` | 596 KB | **源码未留存**，需重新下载 | `work/stage1-x-cups.sh`（内含取源码步骤） |
 | `tools` | aria2 1.37 薄壳、curl 8.21、zenity 3.44.6、libnotify 0.8.8、desktop-file-utils 0.28、bubblewrap 0.11.2、fuse3 3.18.2、unzip 兼容层、xdg-utils 兼容层 | `/usr/bin/{aria2c,curl,zenity,notify-send,desktop-file-validate,bwrap,fusermount3,unzip,xdg-open,xdg-mime,xdg-settings}` | 1.3 MB | 源码多已清，脚本里有 URL | `stage2-tools.sh` / `stage12-aria2-shim.sh` / `install-shim-unzip.sh` / `stage2d-zenity.sh` / `stage5-integration.sh` |
 | `node22` | Node 22 预编译 | `/opt/node22`（`bin/node` 124 MB） | 188 MB | **压缩包未留存**，需重新下载 | `stage2-tools.sh` |
-| `spark-store` | 星火商店 5.4.0（Electron 37） | `/opt/spark-store`、`/usr/bin/spark-store`、desktop、polkit action | 744 MB | 源码 `/build-extra/spark-store-src`（553 M）+ 离线包 `spark-store-lfs-offline`（618 M） | `stage3-build-app.sh` → `stage13-ssinstall.sh` |
-| `apm` | APM 运行时 + 已装应用（`htypaint`/`minesweep`/`yincolor.qarchiver`/`com.wingsummer.winggifeditor`，后者缺 DTK 未启用） | `/var/lib/apm`、`/usr/bin/pkexec`（自编白名单转发）、`/opt/apm` | 4.1 GB | `/build-extra/apmdeb`（1.0 G）+ `amber-pm-bookworm_12.10.12_amd64.deb`（506 M） | `stage7-apm-deps.sh` → `stage8-apm-install.sh` |
+| `spark-store` | 星火商店 5.4.0（Electron 37） | `/opt/spark-store`、`/usr/bin/spark-store`、desktop、polkit action | 744 MB | 源码 `/media/her/vg_data/build-extra/spark-store-src`（553 M）+ 离线包 `spark-store-lfs-offline`（618 M） | `stage3-build-app.sh` → `stage13-ssinstall.sh` |
+| `apm` | APM 运行时 + 已装应用（`htypaint`/`minesweep`/`yincolor.qarchiver`/`com.wingsummer.winggifeditor`，后者缺 DTK 未启用） | `/var/lib/apm`、`/usr/bin/pkexec`（自编白名单转发）、`/opt/apm` | 4.1 GB | `/media/her/vg_data/build-extra/apmdeb`（1.0 G）+ `amber-pm-bookworm_12.10.12_amd64.deb`（506 M） | `stage7-apm-deps.sh` → `stage8-apm-install.sh` |
 | `doas` | doas-lite（自编，setuid 4755，无口令） | `/usr/bin/doas`、`/etc/doas.conf` | 24 KB | **源码在树内自带** `/usr/local/src/doas-lite.c`（3.5 KB） | 完全自包含，见 REPLAY 第 L1-1 |
 | `seat` | `seatd.service` + `multi-user.target.wants` 两个软链 + `tmpfiles.d/clay-runtime.conf` | `/etc/systemd/**`、`/etc/tmpfiles.d/` | 384 B | 本次手写 | `stage22-clay-seatd.sh` |
 | `wifi` | `wifi-autoconnect.service`、override（改 `ExecStart=wifi-boot`、150 s）、`25-wlan.network`、两份 `wpa_supplicant-*.conf` | `/usr/lib/systemd/system/`、`/etc/systemd/`、`/etc/wpa_supplicant/` | 952 B | 其中 `wpa_supplicant-wlp2s0.conf` 为 `root:600`，**宿主不可读**（已标注） | 见 REPLAY 第 L1-4 |
@@ -43,7 +43,7 @@ clay 里装了 scratchpkg，但数据库只有 8 个包（`boost enchant fcitx5 
 ## 怎么用
 
 ```bash
-cd /media/her/storage/clay/build-extra/clay-manifest
+cd /media/her/storage/clay/media/her/vg_data/build-extra/clay-manifest
 
 # 重新生成（树有变化后）
 bash gen-manifest.sh
@@ -69,7 +69,7 @@ bash verify.sh /other/mount/clay     # 换挂载点也适用
 1. 工具不用再装：`scratch`/`pkgbuild`/`pkgadd`/`pkgdel`/`portsync` 早在 12-31 04:10 就在 `/usr/bin`（我此前说"没装"是查错文件名，已更正）
 2. 小件 11 个 payload 已切好（约 8 MB）：`clay-nss` `clay-cups` `clay-tools` `clay-jpeg8` `clay-seat` `clay-wifi` `clay-skel` `clay-mime` `clay-session` `clay-apm` + 真源码端口 `doas-lite`
 3. 大件只建了端口、payload 待切：`clay-node`（196 MB 树）、`clay-spark-store`（744 MB 树），切要 `BIG=1 bash mk-ports.sh`，约 +1 GB，当前 sda5 只剩 5.7 G
-4. `cups`、`nss-nspr` 没有走编译端口，直接按现行根树重打包（源码仍在 `/build-extra/nss-build`、`/build-extra/apmdeb`）
+4. `cups`、`nss-nspr` 没有走编译端口，直接按现行根树重打包（源码仍在 `/media/her/vg_data/build-extra/nss-build`、`/media/her/vg_data/build-extra/apmdeb`）
 5. 全部 `lfs-*` 端口仍缺 payload，`lfs-base` 要按它注释里的排除清单切，单独一轮做
 
 ## 2026-12-31 17:05 更新：这批组件已全部进包管理器
